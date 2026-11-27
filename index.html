@@ -68,29 +68,92 @@
   <footer>نسخه‌ی ۰٫۱ · ساخته‌شده با HTML، CSS و JavaScript</footer>
 </main>
 <script>
+
 const form = document.getElementById('form');
 const input = document.getElementById('message');
 const chat = document.getElementById('chat');
 
+const STORAGE_KEY = 'niko_chat_memory';
+
+const welcomeMessage =
+  'سلام. من نیکو هستم. ✦\nاین اولین نسخه‌ی من است. هنوز به هوش مصنوعی متصل نیستم، اما اینجا نقطه‌ی شروع ماست.';
+
+let messages = [];
+
+function saveMessages() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(messages)
+    );
+  } catch (error) {
+    console.error('ذخیره‌ی پیام‌ها انجام نشد:', error);
+  }
+}
+
+function createMessage(text, role) {
+  const message = document.createElement('div');
+  message.className = 'message ' + role;
+  message.textContent = text;
+  chat.appendChild(message);
+}
+
+function showMessages() {
+  chat.innerHTML = '';
+
+  messages.forEach(function(message) {
+    createMessage(message.text, message.role);
+  });
+
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// بارگذاری حافظه هنگام باز شدن نیکو
+try {
+  const savedMessages = localStorage.getItem(STORAGE_KEY);
+
+  if (savedMessages) {
+    messages = JSON.parse(savedMessages);
+  }
+} catch (error) {
+  messages = [];
+}
+
+if (!Array.isArray(messages) || messages.length === 0) {
+  messages = [
+    {
+      role: 'niko',
+      text: welcomeMessage
+    }
+  ];
+
+  saveMessages();
+}
+
+showMessages();
+
+// ارسال پیام
 form.addEventListener('submit', function(event) {
   event.preventDefault();
+
   const text = input.value.trim();
   if (!text) return;
 
-  const userMessage = document.createElement('div');
-  userMessage.className = 'message user';
-  userMessage.textContent = text;
-  chat.appendChild(userMessage);
+  messages.push({
+    role: 'user',
+    text: text
+  });
 
-  const reply = document.createElement('div');
-  reply.className = 'message niko';
-  reply.textContent = 'پیامت رسید. ✦ در نسخه‌ی بعدی، نیکو را به یک مدل هوش مصنوعی واقعی وصل می‌کنیم.';
-  chat.appendChild(reply);
+  messages.push({
+    role: 'niko',
+    text: 'پیامت رسید. ✦ در نسخه‌ی بعدی، نیکو را به یک مدل هوش مصنوعی واقعی وصل می‌کنیم.'
+  });
+
+  saveMessages();
+  showMessages();
 
   input.value = '';
-  chat.scrollTop = chat.scrollHeight;
 });
-</script>
 
 <script>
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
